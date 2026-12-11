@@ -1,1 +1,77 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>X Account Checker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--muted:#91a2b8;--line:#26364d;--text:#eef4ff;--blue:#2587ff;--green:#24c58a;--red:#f06475;--amber:#e7b653}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#182a43 0,#0b1220 42%);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text)}
+.wrap{max-width:1100px;margin:auto;padding:26px 16px 50px}.top{display:flex;align-items:center;gap:13px;margin-bottom:22px}.logo{width:48px;height:48px;border-radius:15px;background:#eaf2ff;color:#0b1220;display:grid;place-items:center;font-weight:900;font-size:23px}.top h1{font-size:22px;margin:0}.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.panel{background:rgba(18,29,46,.94);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0002}
+h2{font-size:16px;margin:0 0 12px}.hint{color:var(--muted);font-size:13px}.entry{width:100%;min-height:150px;resize:vertical;background:#0b1423;border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--text);font:14px/1.6 ui-monospace,monospace;outline:none}.entry:focus{border-color:var(--blue)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}button,.filelabel{border:0;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--blue);color:white}button.secondary,.filelabel{background:#24364e;color:#eaf2ff}button:disabled{opacity:.5;cursor:not-allowed}input[type=file]{display:none}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.stat{background:#0c1626;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
+.progress{height:9px;background:#0a1422;border-radius:99px;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,#2587ff,#24c58a);transition:width .2s}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.tools input,.tools select{background:#0b1423;color:var(--text);border:1px solid var(--line);padding:9px;border-radius:9px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:570px}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);background:#0c1626}tr:last-child td{border-bottom:0}.pill{font-weight:800;font-size:11px;padding:4px 8px;border-radius:99px;background:#28364b}.LIVE{color:var(--green)}.SUSPENDED{color:var(--red)}.INVALID{color:var(--amber)}.FAILED,.UNKNOWN{color:#b9c7da}
+.notice{border-left:3px solid var(--amber);padding:10px 12px;background:#2a2418;border-radius:8px;color:#f5dfb3;font-size:13px;margin-top:12px}.statusline{color:var(--muted);font-size:13px;margin-top:8px}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:18px 12px 35px}.panel{padding:14px}.top h1{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="logo">X</div><div><h1>X Account Checker</h1><p>Bulk public-profile availability checker</p></div></header>
+<section class="panel">
+<h2>Enter usernames</h2>
+<p class="hint">Paste usernames, @handles, or x.com profile links. One per line. Maximum 5,000 per run.</p>
+<textarea id="accounts" class="entry" placeholder="@username&#10;https://x.com/nasa&#10;jack"></textarea>
+<div class="actions">
+<button id="checkBtn">Check accounts</button>
+<label class="filelabel" for="file">Upload TXT / CSV</label><input id="file" type="file" accept=".txt,.csv,text/plain,text/csv">
+<button class="secondary" id="clearBtn">Clear</button>
+</div>
+<div class="notice">Status checks use public profile responses and may be limited or blocked by X. The tool will show UNKNOWN/FAILED rather than guessing when X does not provide enough evidence. No passwords or account cookies are requested.</div>
+<div id="status" class="statusline">Ready.</div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+</section>
+<section class="panel">
+<h2>Results</h2>
+<div class="stats">
+<div class="stat"><b id="total">0</b><span>Total</span></div>
+<div class="stat"><b id="live" class="LIVE">0</b><span>Live (publicly visible)</span></div>
+<div class="stat"><b id="suspended" class="SUSPENDED">0</b><span>Suspended</span></div>
+<div class="stat"><b id="invalid" class="INVALID">0</b><span>Invalid / not found</span></div>
+<div class="stat"><b id="failed">0</b><span>Unknown / failed</span></div>
+</div>
+<div class="tools">
+<select id="filter"><option value="ALL">All statuses</option><option>LIVE</option><option>SUSPENDED</option><option>INVALID</option><option>FAILED</option><option>UNKNOWN</option></select>
+<input id="search" type="search" placeholder="Search username">
+<button class="secondary" id="copyBtn">Copy visible</button>
+<button class="secondary" id="csvBtn">Download CSV</button>
+</div>
+<div class="tablewrap"><table><thead><tr><th>Username</th><th>Status</th><th>Details</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="hint">No results yet.</td></tr></tbody></table></div>
+</section>
+<p class="hint">Use responsibly. This tool does not log in, access private accounts, or guarantee that a profile is available to every viewer.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let results=[];
+function clean(v){v=v.trim();if(!v)return '';try{if(/^https?:\/\//i.test(v)){const u=new URL(v);v=u.pathname.split('/').filter(Boolean)[0]||''}}catch(e){}v=v.replace(/^@/,'').replace(/[,\s].*$/,'');return /^[A-Za-z0-9_]{1,15}$/.test(v)?v:''}
+function parse(){const raw=$('accounts').value.split(/\r?\n/);const out=[];const seen=new Set();for(const line of raw){const u=clean(line);if(u&&!seen.has(u.toLowerCase())){seen.add(u.toLowerCase());out.push(u)}}return out}
+function update(){const counts={LIVE:0,SUSPENDED:0,INVALID:0,FAILED:0,UNKNOWN:0};results.forEach(r=>counts[r.status]=(counts[r.status]||0)+1);$('total').textContent=results.length;$('live').textContent=counts.LIVE;$('suspended').textContent=counts.SUSPENDED;$('invalid').textContent=counts.INVALID;$('failed').textContent=counts.FAILED+counts.UNKNOWN;render()}
+function render(){const f=$('filter').value,q=$('search').value.toLowerCase();const list=results.filter(r=>(f==='ALL'||r.status===f)&&r.username.toLowerCase().includes(q));$('rows').innerHTML=list.length?list.map(r=>`<tr><td>@${esc(r.username)}</td><td><span class="pill ${r.status}">${r.status}</span></td><td>${esc(r.details||'')}</td></tr>`).join(''):'<tr><td colspan="3" class="hint">No matching results.</td></tr>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function run(){const users=parse();if(!users.length){$('status').textContent='Enter at least one valid username.';return}if(users.length>5000){$('status').textContent='Maximum 5,000 unique usernames per run.';return}
+results=[];update();$('checkBtn').disabled=true;let done=0;const concurrency=3;let next=0;
+async function worker(){while(next<users.length){const i=next++;const username=users[i];let r;try{const res=await fetch('/api/check?username='+encodeURIComponent(username));if(!res.ok)throw new Error('HTTP '+res.status);r=await res.json()}catch(e){r={username,status:'FAILED',details:'Request failed or service unavailable'}}results.push(r);done++;update();$('bar').style.width=(done/users.length*100)+'%';$('status').textContent=`Checked ${done} of ${users.length}`}}
+await Promise.all(Array.from({length:Math.min(concurrency,users.length)},worker));$('checkBtn').disabled=false;$('status').textContent=`Finished: ${done} checked. Some results may be UNKNOWN if X blocks automated access.`}
+$('checkBtn').addEventListener('click',run);$('clearBtn').addEventListener('click',()=>{$('accounts').value='';results=[];$('bar').style.width='0';$('status').textContent='Ready.';update()});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('accounts').value=await f.text()});
+$('filter').addEventListener('change',render);$('search').addEventListener('input',render);
+$('copyBtn').addEventListener('click',async()=>{const f=$('filter').value,q=$('search').value.toLowerCase();const a=results.filter(r=>(f==='ALL'||r.status===f)&&r.username.toLowerCase().includes(q)).map(r=>'@'+r.username);await navigator.clipboard.writeText(a.join('\n'));$('status').textContent=`Copied ${a.length} usernames.`});
+$('csvBtn').addEventListener('click',()=>{const rows=[['username','status','details'],...results.map(r=>[r.username,r.status,r.details||''])];const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='x-account-check-results.csv';a.click();URL.revokeObjectURL(a.href)});
+update();
+</script>
+</body></html>
